@@ -1,2 +1,92 @@
-const SUPABASE_URL = "https://lkskmmsmoprzfuxgstpq.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_He7NT1N7F7Nfc3xM0i0Brg_gXW8BsSH";
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple Notes (Web)</title>
+  <style>
+    body{font-family:system-ui,Arial;margin:20px;max-width:980px}
+    .row{display:grid;grid-template-columns:160px 1fr;gap:10px;margin:8px 0}
+    textarea{width:100%;min-height:160px}
+    input,textarea{padding:8px}
+    .btns{display:flex;gap:8px;margin-top:10px}
+    table{width:100%;border-collapse:collapse;margin-top:18px}
+    th,td{border:1px solid #ddd;padding:8px}
+    tr:hover{background:#f6f6f6}
+  </style>
+</head>
+<body>
+  <h1>Simple Notes (Web)</h1>
+
+  <div class="row"><label>Title (≤100)</label><input id="title" /></div>
+  <div class="row"><label>Content (≤1000)</label><textarea id="content"></textarea></div>
+  <div class="row"><label>Tag (phân tách ,)</label><input id="tags" /></div>
+  <div class="row"><label>date_tag (dd/mm/yyyy)</label><input id="date_tag" /></div>
+  <div class="btns">
+    <button id="btnAdd">Add</button>
+    <button id="btnSave" disabled>Save</button>
+  </div>
+
+  <table>
+    <thead><tr><th>id</th><th>ngày thêm content</th><th>title</th><th>content</th><th>tag</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    // ↓↓↓ ĐIỀN GIÁ TRỊ CỦA BẠN Ở ĐÂY ↓↓↓
+    const SUPABASE_URL = "https://lkskmmsmoprzfuxgstpq.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_He7NT1N7F7Nfc3xM0i0Brg_gXW8BsSH";
+    // ↑↑↑
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const $ = s => document.querySelector(s);
+
+    const z = n => String(n).padStart(2,"0");
+    const nowStr = () => {
+      const d = new Date();
+      return `${z(d.getHours())}:${z(d.getMinutes())} ${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`
+    };
+    const toPgDate = s => s ? `${s.split('/')[2]}-${s.split('/')[1]}-${s.split('/')[0]}` : null;
+
+    async function fetchNotes(){
+      const { data, error } = await supabase.from("notes").select("*").order("created_at",{ascending:false}).limit(200);
+      if(error) throw error;
+      return data;
+    }
+
+    function renderTable(rows){
+      const tb = $("#tbody"); tb.innerHTML="";
+      rows.forEach(r=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${r.id}</td>
+          <td>${r.created_at||""}</td>
+          <td>${(r.title||"").slice(0,100)}</td>
+          <td>${(r.content||"").slice(0,200)}</td>
+          <td>${(r.tags||[]).join(", ")}</td>`;
+        tr.ondblclick = ()=>{
+          $("#title").value = r.title||"";
+          $("#content").value = r.content||"";
+          $("#tags").value = (r.tags||[]).join(", ");
+          if(r.date_tag){
+            const d=new Date(r.date_tag); $("#date_tag").value=`${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`
+          } else { $("#date_tag").value=""; }
+          $("#btnSave").disabled=false;
+          window.currentId = r.id;
+          window.scrollTo({top:0,behavior:"smooth"});
+        };
+        tb.appendChild(tr);
+      });
+    }
+
+    async function load(){ renderTable(await fetchNotes()); }
+    window.addEventListener("DOMContentLoaded", load);
+
+    $("#btnAdd").onclick = async ()=>{
+      const id = crypto.randomUUID();
+      const title = $("#title").value.trim();
+      const content = $("#content").value.trim();
+      const tags = $("#tags").value.trim().split(",").map(s=>s.trim
+
+
